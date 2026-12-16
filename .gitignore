@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 *.gguf
 *.log
+/docs/demo-local.mp4

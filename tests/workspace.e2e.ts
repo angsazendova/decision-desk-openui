@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const capture = process.env.CAPTURE_SCREENSHOTS === "1";
 
-test("a real local model streams a workspace, re-ranks locally and refines in place", async ({ page }) => {
+test("a live model streams a workspace, re-ranks locally and refines in place", async ({ page }) => {
   const errors: string[] = [];
   const failures: string[] = [];
   let modelCalls = 0;
@@ -62,4 +62,24 @@ test("a real local model streams a workspace, re-ranks locally and refines in pl
   expect(errors, "Chrome console and page errors").toEqual([]);
   expect(failures, "failed HTTP responses").toEqual([]);
   console.log(`Chrome: ${errors.length} console/page errors; ${modelCalls} inference requests (none for reweighting); desktop and 390px mobile verified.`);
+});
+
+test("the laptop example generates comparable options", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Laptop for ML" }).click();
+  const ready = page.locator(".generation-state").filter({ hasText: "Ready to explore" });
+  const alert = page.getByRole("alert");
+  await expect(ready.or(alert)).toBeVisible({ timeout: 120_000 });
+  if (await alert.isVisible()) throw new Error(await alert.innerText());
+  await expect(page.getByRole("heading", { name: "Weighted ranking" })).toBeVisible();
+  const options = page.getByRole("region", { name: "Option cards" }).locator("article");
+  expect([2, 3]).toContain(await options.count());
+  await expect(page.getByTestId("winner")).not.toHaveText("No lead yet");
+  expect(errors).toEqual([]);
+  if (capture) await page.screenshot({ path: "docs/06-laptop.png", animations: "disabled", fullPage: true });
+  console.log(`Chrome laptop example: ${await options.count()} options; ${errors.length} console/page errors.`);
 });

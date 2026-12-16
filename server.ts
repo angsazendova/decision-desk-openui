@@ -47,7 +47,7 @@ app.post("/api/decision", express.json({ limit: "75kb" }), async (request, respo
         messages: makeMessages(input.data, provider.local),
         stream: true,
         temperature: 0.2,
-        max_tokens: 1600,
+        max_tokens: provider.local ? 1600 : 4096,
         ...(provider.local && { grammar: localGrammar(Boolean(input.data.previous)) }),
       }),
       signal,
